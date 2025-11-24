@@ -1,0 +1,377 @@
+<title>VitalBien · Agendador de citas</title>
+  <style>
+    :root{
+      --bg:#eaf6ff;
+      --card:#ffffff;
+      --accent-1:#0b66ff; /* azul principal */
+      --accent-2:#4da3ff; /* azul secundario */
+      --muted:#6b7280;
+      --glass: rgba(255,255,255,0.6);
+      --success:#10b981;
+      --danger:#ef4444;
+      --radius:14px;
+      --shadow: 0 8px 30px rgba(6,30,55,0.12);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: linear-gradient(180deg, var(--bg), #dff2ff 60%);
+      color:#0f172a;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:28px;
+    }
+
+
+
+
+    /* Layout */
+    .wrap{
+      max-width:1100px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      gap:28px;
+      align-items:start;
+    }
+
+
+
+
+    /* Header card */
+    .brand{
+      display:flex;gap:16px;align-items:center;padding:22px;border-radius:var(--radius);background:linear-gradient(135deg,var(--card), rgba(255,255,255,0.8));box-shadow:var(--shadow);
+    }
+    .logo{
+      width:64px;height:64px;border-radius:12px;background:linear-gradient(180deg,var(--accent-1),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:24px;flex-shrink:0;box-shadow:0 6px 20px rgba(11,102,255,0.24);
+    }
+    .brand h1{margin:0;font-size:20px}
+    .brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+
+
+
+    /* Card */
+    .card{background:var(--card);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .card h2{margin:0 0 10px}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:12px}
+    input,select,textarea,button{
+      width:100%;padding:10px 12px;margin-top:6px;border-radius:10px;border:1px solid #e6eefc;background:transparent;font-size:14px;
+    }
+    input:focus,select:focus,textarea:focus{outline:2px solid rgba(11,102,255,0.12);border-color:var(--accent-2)}
+
+
+
+
+    .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+    .slot{padding:8px;border-radius:8px;background:linear-gradient(180deg,#f7fbff,white);text-align:center;border:1px dashed #d7eaff;cursor:pointer}
+    .slot.selected{background:linear-gradient(180deg,var(--accent-2),var(--accent-1));color:white;border:none;box-shadow:0 6px 18px rgba(11,102,255,0.18)}
+
+
+
+
+    .actions{display:flex;gap:10px;margin-top:14px}
+    .btn{padding:10px 14px;border-radius:10px;border:none;background:var(--accent-1);color:white;font-weight:600;cursor:pointer}
+    .btn.secondary{background:transparent;border:1px solid rgba(11,102,255,0.12);color:var(--accent-1)}
+
+
+
+
+    /* Calendar / appointments list */
+    .calendar-panel{display:flex;flex-direction:column;gap:14px}
+    .mini-calendar{display:flex;gap:8px;align-items:center}
+    .month{font-weight:700;color:var(--accent-1)}
+
+
+
+
+    .appointments{display:grid;gap:10px}
+    .appt{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-radius:10px;background:linear-gradient(180deg,#ffffff,#f6fbff);border-left:6px solid var(--accent-2)}
+    .appt .meta{font-size:13px;color:var(--muted)}
+    .appt .name{font-weight:700}
+    .pill{padding:6px 10px;border-radius:999px;background:rgba(11,102,255,0.08);color:var(--accent-1);font-weight:600}
+    .appt .controls{display:flex;gap:8px}
+
+
+
+
+    /* small helpers */
+    .muted{color:var(--muted);font-size:13px}
+    .center{text-align:center}
+    .empty{padding:20px;border-radius:12px;background:linear-gradient(180deg,#f8fdff,white);border:1px dashed #dceffd;color:var(--muted)}
+
+
+
+
+    /* responsive */
+    @media (max-width:960px){
+      .wrap{grid-template-columns:1fr;}
+    }
+
+
+
+
+    /* subtle animations */
+    .fade-in{animation:fadeIn .36s ease-out}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <div class="brand card">
+        <div class="logo">VB</div>
+        <div>
+          <h1>VitalBien</h1>
+          <p>Agendador de citas · Medicina y bienestar</p>
+        </div>
+      </div>
+
+
+
+
+      <div class="card fade-in" style="margin-top:18px;">
+        <h2>Reservar nueva cita</h2>
+        <form id="bookingForm" autocomplete="off">
+          <label for="name">Nombre completo</label>
+          <input id="name" type="text" required placeholder="Ej. Ana Pérez" />
+
+
+
+
+          <label for="email">Correo electrónico</label>
+          <input id="email" type="email" placeholder="ejemplo@correo.com" />
+
+
+
+
+          <label for="date">Fecha</label>
+          <input id="date" type="date" required />
+
+
+
+
+          <label>Hora (elige una franja)</label>
+          <div id="slots" class="slot-grid" aria-label="horarios disponibles"></div>
+
+
+
+
+          <label for="reason">Motivo / Observaciones</label>
+          <textarea id="reason" rows="3" placeholder="Descripción breve (opcional)"></textarea>
+
+
+
+
+          <div class="actions">
+            <button class="btn" type="submit">Agendar cita</button>
+            <button type="button" id="clearBtn" class="btn secondary">Limpiar</button>
+          </div>
+        </form>
+
+
+
+
+        <p class="muted" style="margin-top:12px;font-size:13px">Las citas se guardan localmente en tu navegador. Esto es un demo — para producción conecta una API segura.</p>
+      </div>
+
+
+
+
+      <div class="card fade-in" style="margin-top:18px;">
+        <h2>Exportar / Importar</h2>
+        <div style="display:flex;gap:8px;">
+          <button id="exportBtn" class="btn">Exportar CSV</button>
+          <button id="importBtn" class="btn secondary">Importar CSV</button>
+          <input id="fileInput" type="file" accept=".csv" style="display:none" />
+        </div>
+        <p class="muted" style="margin-top:10px">Puedes descargar las citas o subir un CSV con columnas: name,email,date,time,reason,id</p>
+      </div>
+    </div>
+
+
+
+
+    <div>
+      <div class="card calendar-panel fade-in">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <div class="month" id="currentMonth"></div>
+            <div class="muted">Vista rápida de tus próximas citas</div>
+          </div>
+          <div style="text-align:right">
+            <div class="pill" id="countAppts">0 citas</div>
+            <div style="font-size:12px;color:var(--muted)">VitalBien</div>
+          </div>
+        </div>
+
+
+
+
+        <div style="margin-top:12px">
+          <div id="upcoming" class="appointments"></div>
+        </div>
+
+
+
+
+        <div style="margin-top:14px">
+          <h3 style="margin:0 0 8px">Calendario simplificado</h3>
+          <div class="mini-calendar">
+            <input id="quickDate" type="date" />
+            <button id="goToDate" class="btn secondary" style="width:auto">Ver día</button>
+          </div>
+
+
+
+
+          <div id="dayView" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+
+
+
+      <div class="card fade-in" style="margin-top:18px">
+        <h2>Instrucciones rápidas</h2>
+        <ul>
+          <li class="muted">Selecciona una fecha y luego elige un horario.</li>
+          <li class="muted">Las franjas horarias son generadas automáticamente (08:00 — 17:00, 30 min).</li>
+          <li class="muted">Puedes cancelar o exportar citas en cualquier momento.</li>
+        </ul>
+        <a href="sextapagina.html">⬅ Como apoyarnos</a>
+      <a href="index.html"> Regresar al foda➡</a>
+      </div>
+    </div>
+  </div>
+
+
+
+
+  <script>
+    // --- App state ---
+    const slotsContainer = document.getElementById('slots');
+    const dateInput = document.getElementById('date');
+    const quickDate = document.getElementById('quickDate');
+    const goToDateBtn = document.getElementById('goToDate');
+    const bookingForm = document.getElementById('bookingForm');
+    const upcoming = document.getElementById('upcoming');
+    const dayView = document.getElementById('dayView');
+    const currentMonth = document.getElementById('currentMonth');
+    const countAppts = document.getElementById('countAppts');
+
+
+
+
+    const EXPORT_BTN = document.getElementById('exportBtn');
+    const IMPORT_BTN = document.getElementById('importBtn');
+    const FILE_IN = document.getElementById('fileInput');
+    const CLEAR_BTN = document.getElementById('clearBtn');
+
+
+
+
+    const STORAGE_KEY = 'vitalbien_appointments_v1';
+    let selectedSlot = null;
+    let appointments = loadAppointments();
+
+
+
+
+    // initialize
+    dateInput.valueAsDate = new Date();
+    quickDate.value = dateInput.value;
+    renderSlotsFor(dateInput.valueAsDate);
+    renderUpcoming();
+    updateMonthTitle(new Date());
+
+
+
+
+    dateInput.addEventListener('change', () => {
+      const d = new Date(dateInput.value);
+      renderSlotsFor(d);
+    });
+
+
+
+
+    quickDate.addEventListener('change', () => {
+      // mirror to main date input
+      dateInput.value = quickDate.value;
+      dateInput.dispatchEvent(new Event('change'));
+    });
+
+
+
+
+    goToDateBtn.addEventListener('click', () => {
+      dateInput.value = quickDate.value;
+      dateInput.dispatchEvent(new Event('change'));
+      updateMonthTitle(new Date(quickDate.value));
+    });
+
+
+
+
+    bookingForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const reason = document.getElementById('reason').value.trim();
+      const date = document.getElementById('date').value;
+      if(!name || !date || !selectedSlot){
+        alert('Por favor completa tu nombre, selecciona una fecha y un horario.');
+        return;
+      }
+
+
+
+
+      const id = cryptoRandomId();
+      const appt = {id,name,email,date,time:selectedSlot,reason,created: new Date().toISOString()};
+      // check conflict
+      if(isConflict(appt)){
+        if(!confirm('Ya existe una cita en esa fecha/hora. ¿Deseas forzar la reserva?')) return;
+      }
+      appointments.push(appt);
+      saveAppointments();
+      renderUpcoming();
+      resetForm();
+      alert('Cita agendada: ' + date + ' · ' + selectedSlot);
+    });
+
+
+
+
+    CLEAR_BTN.addEventListener('click', resetForm);
+
+
+
+
+    EXPORT_BTN.addEventListener('click', () => {
+      const csv = toCSV(appointments);
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'vitalbien_citas.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+
+
+
+    IMPORT_BTN.addEventListener('click', () => FILE_IN.click());
+    FILE_IN.addEventListener('change', async (e)=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      const text = await f.text();
+      const parsed = parseCSV(text);
+      if(parsed.length) appointments = appointments.concat(parsed);
+      s
+</script>
+   <div style="text-align:center;">
+   
+    </div>
+  </main>
